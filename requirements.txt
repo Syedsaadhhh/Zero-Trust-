@@ -1,0 +1,2 @@
+# Built-in modules only
+# tkinter is included with standard Python
