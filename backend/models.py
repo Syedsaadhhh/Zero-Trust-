@@ -54,7 +54,7 @@ class AccessRequest(SQLModel, table=True):
     resource_name: str  # e.g. "Lab Results", "Grade Records"
     status: str = Field(default="pending")  # "pending", "approved", "rejected"
     submitted_at: datetime = Field(default_factory=datetime.utcnow)
-    reviewed_by: str = Field(default=None)
+    reviewed_by: Optional[str] = Field(default=None)
 
 
 # ── Pydantic schemas (for API request/response bodies) ────────────────────────
