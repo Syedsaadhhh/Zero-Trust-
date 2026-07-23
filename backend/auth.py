@@ -16,7 +16,7 @@ from jose import JWTError, jwt
 from sqlmodel import Session, select
 
 from database import get_session, verify_password, hash_password
-from models import User, AuditLog, LoginRequest, LoginResponse
+from models import User, AuditLog, LoginRequest, LoginResponse, MfaVerifyRequest
 from risk_engine import calculate_risk_score
 from policy_engine import make_access_decision
 
@@ -184,6 +184,19 @@ def login(request: LoginRequest, session: Session = Depends(get_session)):
             },
         )
 
+    if policy_result["decision"] == "Require MFA":
+        session.commit()
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail={
+                "message": "Additional verification required.",
+                "reason": policy_result["reason"],
+                "risk_score": risk_result["score"],
+                "decision": "Require MFA",
+                "username": user.username,
+            },
+        )
+
     # Reset failed attempts on successful login
     user.failed_login_attempts = 0
     session.add(user)
@@ -211,3 +224,35 @@ def get_me(current_user: User = Depends(get_current_user)):
         "mfa_enabled": current_user.mfa_enabled,
         "is_active": current_user.is_active,
     }
+
+
+@router.post("/mfa-verify", response_model=LoginResponse)
+def mfa_verify(request: MfaVerifyRequest, session: Session = Depends(get_session)):
+    """
+    Step 2 of login for users required to provide MFA.
+    Accepts '123456' as the universal demo code.
+    """
+    if request.code != "123456":
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid MFA code. Use '123456' for the demo."
+        )
+
+    user = session.exec(select(User).where(User.username == request.username)).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found.")
+
+    # Reset failed attempts after successful MFA
+    user.failed_login_attempts = 0
+    session.add(user)
+    session.commit()
+
+    token = create_jwt_token(username=user.username, role=user.role)
+
+    return LoginResponse(
+        access_token=token,
+        token_type="bearer",
+        role=user.role,
+        username=user.username,
+        full_name=user.full_name,
+    )

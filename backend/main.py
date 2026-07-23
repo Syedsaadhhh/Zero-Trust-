@@ -32,7 +32,7 @@ app = FastAPI(
 # In production, replace "*" with your actual frontend URL
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # Change to your Vercel URL in production
+    allow_origins=["https://zero-trust-fx71.vercel.app", "http://localhost:3000"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

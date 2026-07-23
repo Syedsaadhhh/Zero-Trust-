@@ -8,7 +8,7 @@
 // The backend URL — read from environment variable
 // In development: http://localhost:8000
 // In production: your Railway/Render URL
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "https://zero-trust-production.up.railway.app";
 
 /**
  * Generic fetch wrapper with automatic JWT token injection.
@@ -115,6 +115,21 @@ export async function loginUser(payload: LoginPayload): Promise<LoginResponse> {
       throw new Error(JSON.stringify(error.detail));
     }
     throw new Error(error.detail || "Login failed");
+  }
+
+  return res.json();
+}
+
+export async function verifyMfa(username: string, code: string): Promise<LoginResponse> {
+  const res = await fetch(`${API_URL}/api/auth/mfa-verify`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username, code }),
+  });
+
+  if (!res.ok) {
+    const error = await res.json();
+    throw new Error(error.detail || "MFA verification failed");
   }
 
   return res.json();

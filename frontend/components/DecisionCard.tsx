@@ -5,6 +5,8 @@
  * with a clear colored card.
  */
 
+import { getDecisionStyles } from "@/lib/utils";
+
 interface DecisionCardProps {
   decision: string;
   reason: string;
@@ -12,30 +14,7 @@ interface DecisionCardProps {
 }
 
 export default function DecisionCard({ decision, reason, riskScore }: DecisionCardProps) {
-  const styles =
-    decision === "Allow"
-      ? {
-          bg: "bg-emerald-50",
-          border: "border-emerald-300",
-          text: "text-emerald-800",
-          badge: "bg-emerald-600 text-white",
-          icon: "✅",
-        }
-      : decision === "Require MFA"
-      ? {
-          bg: "bg-yellow-50",
-          border: "border-yellow-300",
-          text: "text-yellow-800",
-          badge: "bg-yellow-500 text-white",
-          icon: "⚠️",
-        }
-      : {
-          bg: "bg-red-50",
-          border: "border-red-300",
-          text: "text-red-800",
-          badge: "bg-red-600 text-white",
-          icon: "❌",
-        };
+  const styles = getDecisionStyles(decision);
 
   return (
     <div className={`rounded-xl border-2 p-5 ${styles.bg} ${styles.border}`}>

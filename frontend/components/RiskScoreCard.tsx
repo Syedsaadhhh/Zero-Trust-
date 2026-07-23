@@ -5,6 +5,8 @@
  * Color changes based on the risk level.
  */
 
+import { getRiskLevelStyles } from "@/lib/utils";
+
 interface RiskScoreCardProps {
   score: number;
   level: string;
@@ -12,23 +14,7 @@ interface RiskScoreCardProps {
 }
 
 export default function RiskScoreCard({ score, level, breakdown }: RiskScoreCardProps) {
-  // Color for the progress bar
-  const barColor =
-    level === "safe"
-      ? "bg-emerald-500"
-      : level === "medium"
-      ? "bg-yellow-500"
-      : "bg-red-500";
-
-  const textColor =
-    level === "safe"
-      ? "text-emerald-600"
-      : level === "medium"
-      ? "text-yellow-600"
-      : "text-red-600";
-
-  const levelLabel =
-    level === "safe" ? "🟢 Safe" : level === "medium" ? "🟡 Medium Risk" : "🔴 High Risk";
+  const styles = getRiskLevelStyles(level);
 
   return (
     <div className="bg-white rounded-xl border border-gray-200 p-5 shadow-sm">
@@ -36,20 +22,20 @@ export default function RiskScoreCard({ score, level, breakdown }: RiskScoreCard
 
       {/* Score number */}
       <div className="flex items-end gap-2 mb-2">
-        <span className={`text-4xl font-bold ${textColor}`}>{score}</span>
+        <span className={`text-4xl font-bold ${styles.textColor}`}>{score}</span>
         <span className="text-gray-400 text-lg mb-1">/ 100</span>
       </div>
 
       {/* Progress bar */}
       <div className="w-full bg-gray-100 rounded-full h-3 mb-3">
         <div
-          className={`h-3 rounded-full transition-all duration-500 ${barColor}`}
+          className={`h-3 rounded-full transition-all duration-500 ${styles.barColor}`}
           style={{ width: `${score}%` }}
         />
       </div>
 
       {/* Level label */}
-      <p className={`text-sm font-semibold ${textColor}`}>{levelLabel}</p>
+      <p className={`text-sm font-semibold ${styles.textColor}`}>{styles.icon} {styles.label}</p>
 
       {/* Breakdown (optional) */}
       {breakdown && (

@@ -15,7 +15,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { loginUser } from "@/lib/api";
+import { loginUser, verifyMfa } from "@/lib/api";
 import { saveSession, getDashboardPath } from "@/lib/auth";
 
 interface DenyDetail {
@@ -23,6 +23,7 @@ interface DenyDetail {
   reason: string;
   risk_score: number;
   decision: string;
+  username?: string;
 }
 
 export default function LoginPage() {
@@ -38,6 +39,9 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [denyDetail, setDenyDetail] = useState<DenyDetail | null>(null);
+  const [requireMFA, setRequireMFA] = useState(false);
+  const [mfaCode, setMfaCode] = useState("");
+  const [mfaUsername, setMfaUsername] = useState("");
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
@@ -72,12 +76,36 @@ export default function LoginPage() {
         if (detail.decision === "Deny") {
           setDenyDetail(detail);
           return;
+        } else if (detail.decision === "Require MFA") {
+          setRequireMFA(true);
+          setMfaUsername(detail.username || username);
+          return;
         }
       } catch {
         // Not JSON, use plain error message
       }
 
       setError(message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleMfaSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setLoading(true);
+
+    try {
+      const response = await verifyMfa(mfaUsername, mfaCode);
+      saveSession(response.access_token, {
+        username: response.username,
+        full_name: response.full_name,
+        role: response.role,
+      });
+      router.push(getDashboardPath(response.role));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "MFA failed");
     } finally {
       setLoading(false);
     }
@@ -95,11 +123,63 @@ export default function LoginPage() {
           <p className="text-gray-400 mt-1">Zero Trust Security Demo</p>
         </div>
 
-        {/* Login card */}
+        {/* Login card or MFA card */}
         <div className="bg-gray-900 rounded-2xl border border-gray-800 p-8">
-          <h2 className="text-lg font-semibold text-white mb-6">Sign In</h2>
+          {requireMFA ? (
+            <div>
+              <h2 className="text-lg font-semibold text-white mb-2">MFA Required</h2>
+              <p className="text-sm text-gray-400 mb-6">
+                Your login attempt flagged a medium risk score. Please enter your 6-digit authentication code to proceed.
+                <br /><br />
+                <span className="text-yellow-500">Demo Code: 123456</span>
+              </p>
+              
+              <form onSubmit={handleMfaSubmit} className="space-y-5">
+                <div>
+                  <label className="block text-sm font-medium text-gray-300 mb-1.5">
+                    Authentication Code
+                  </label>
+                  <input
+                    type="text"
+                    value={mfaCode}
+                    onChange={(e) => setMfaCode(e.target.value)}
+                    placeholder="123456"
+                    required
+                    className="w-full bg-gray-800 border border-gray-700 text-white rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder-gray-500 text-center tracking-widest text-lg"
+                  />
+                </div>
+                
+                {error && (
+                  <div className="bg-red-900/40 border border-red-700 rounded-lg p-3 text-sm text-red-300">
+                    {error}
+                  </div>
+                )}
+                
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="w-full bg-yellow-600 hover:bg-yellow-500 disabled:bg-yellow-800 disabled:cursor-not-allowed text-white font-semibold rounded-lg py-2.5 text-sm transition-colors"
+                >
+                  {loading ? "Verifying..." : "Verify Identity"}
+                </button>
+                
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRequireMFA(false);
+                    setMfaCode("");
+                  }}
+                  className="w-full mt-2 text-sm text-gray-500 hover:text-white transition-colors"
+                >
+                  Cancel and go back
+                </button>
+              </form>
+            </div>
+          ) : (
+            <>
+              <h2 className="text-lg font-semibold text-white mb-6">Sign In</h2>
 
-          <form onSubmit={handleLogin} className="space-y-5">
+              <form onSubmit={handleLogin} className="space-y-5">
             {/* Username */}
             <div>
               <label className="block text-sm font-medium text-gray-300 mb-1.5">
@@ -246,6 +326,8 @@ export default function LoginPage() {
               Password for all accounts: <code className="text-gray-400">pass123</code>
             </p>
           </div>
+            </>
+          )}
         </div>
 
         {/* Footer */}

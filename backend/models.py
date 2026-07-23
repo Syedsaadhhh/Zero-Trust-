@@ -77,6 +77,12 @@ class LoginResponse(SQLModel):
     full_name: str
 
 
+class MfaVerifyRequest(SQLModel):
+    """Data the client sends for MFA verification."""
+    username: str
+    code: str
+
+
 class RiskRequest(SQLModel):
     """Data needed to calculate a risk score."""
     mfa_enabled: bool
