@@ -39,7 +39,7 @@ class AuditLog(SQLModel, table=True):
     login_time: datetime = Field(default_factory=datetime.utcnow)
     risk_score: int
     decision: str  # "Allow", "Require MFA", or "Deny"
-    ip_address: str = Field(default=None)
+    ip_address: Optional[str] = Field(default="unknown")
     device_trusted: bool
     location_known: bool
 

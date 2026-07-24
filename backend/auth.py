@@ -10,7 +10,7 @@ Handles:
 import os
 from datetime import datetime, timedelta
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, Request
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from jose import JWTError, jwt
 from sqlmodel import Session, select
@@ -116,7 +116,7 @@ def require_role(allowed_roles: list[str]):
 # ── Login Endpoint ───────────────────────────────────────────────────────────
 
 @router.post("/login", response_model=LoginResponse)
-def login(request: LoginRequest, session: Session = Depends(get_session)):
+def login(request: LoginRequest, http_request: Request, session: Session = Depends(get_session)):
     """
     Main login endpoint.
     
@@ -160,12 +160,17 @@ def login(request: LoginRequest, session: Session = Depends(get_session)):
     # Step 4: Make policy decision
     policy_result = make_access_decision(risk_result["score"])
 
+    # helper to read IP (works behind proxies too)
+    xff = http_request.headers.get("x-forwarded-for")
+    client_ip = xff.split(",")[0].strip() if xff else (http_request.client.host if http_request.client else "unknown")
+
     # Step 5: Write to audit log (TRACE — every attempt is recorded)
     audit_entry = AuditLog(
         username=user.username,
         role=user.role,
         risk_score=risk_result["score"],
         decision=policy_result["decision"],
+        ip_address=client_ip,
         device_trusted=request.device_trusted,
         location_known=request.location_known,
     )
